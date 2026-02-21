@@ -1,0 +1,294 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Mic, MicOff, Trash2, Copy, Check, ShoppingCart, Sparkles, CheckCircle2 } from 'lucide-react';
+
+// --- KONFIGURATION & WÖRTERBUCH ---
+
+const CATEGORIES = {
+  produce: { id: 'produce', label: 'Obst & Gemüse', emoji: '🥦', color: 'bg-green-100 text-green-800' },
+  dairy: { id: 'dairy', label: 'Milch & Eier', emoji: '🧀', color: 'bg-yellow-100 text-yellow-800' },
+  meat: { id: 'meat', label: 'Fleisch & Fisch', emoji: '🥩', color: 'bg-red-100 text-red-800' },
+  bakery: { id: 'bakery', label: 'Backwaren', emoji: '🥖', color: 'bg-amber-100 text-amber-800' },
+  pantry: { id: 'pantry', label: 'Vorrat & Konserven', emoji: '🍝', color: 'bg-orange-100 text-orange-800' },
+  drinks: { id: 'drinks', label: 'Getränke', emoji: '🧃', color: 'bg-blue-100 text-blue-800' },
+  household: { id: 'household', label: 'Haushalt & Drogerie', emoji: '🧻', color: 'bg-purple-100 text-purple-800' },
+  other: { id: 'other', label: 'Sonstiges', emoji: '🛒', color: 'bg-gray-100 text-gray-800' }
+};
+
+const ITEM_DICTIONARY = [
+  { keywords: ['tomate', 'tomaten'], category: 'produce', emoji: '🍅' },
+  { keywords: ['apfel', 'äpfel'], category: 'produce', emoji: '🍎' },
+  { keywords: ['banane', 'bananen'], category: 'produce', emoji: '🍌' },
+  { keywords: ['gurke', 'gurken'], category: 'produce', emoji: '🥒' },
+  { keywords: ['paprika', 'paprikas'], category: 'produce', emoji: '🫑' },
+  { keywords: ['salat', 'salate', 'feldsalat', 'eisbergsalat', 'römer'], category: 'produce', emoji: '🥬' },
+  { keywords: ['kartoffel', 'kartoffeln', 'süßkartoffel'], category: 'produce', emoji: '🥔' },
+  { keywords: ['zwiebel', 'zwiebeln', 'knoblauch', 'lauch'], category: 'produce', emoji: '🧅' },
+  { keywords: ['karotte', 'karotten', 'möhre', 'möhren'], category: 'produce', emoji: '🥕' },
+  { keywords: ['zitrone', 'zitronen', 'limette', 'orange', 'mandarine'], category: 'produce', emoji: '🍋' },
+  { keywords: ['beere', 'beeren', 'erdbeere', 'blaubeere', 'himbeere'], category: 'produce', emoji: '🍓' },
+  { keywords: ['pilz', 'pilze', 'champignon'], category: 'produce', emoji: '🍄' },
+  { keywords: ['milch', 'hafermilch', 'sojamilch'], category: 'dairy', emoji: '🥛' },
+  { keywords: ['käse', 'gouda', 'emmentaler', 'parmesan', 'mozzarella', 'feta', 'camembert'], category: 'dairy', emoji: '🧀' },
+  { keywords: ['butter', 'margarine'], category: 'dairy', emoji: '🧈' },
+  { keywords: ['joghurt', 'quark', 'skyr'], category: 'dairy', emoji: '🥣' },
+  { keywords: ['ei', 'eier'], category: 'dairy', emoji: '🥚' },
+  { keywords: ['hackfleisch', 'hack'], category: 'meat', emoji: '🥩' },
+  { keywords: ['fleisch', 'rind', 'schwein', 'steak', 'schnitzel', 'braten'], category: 'meat', emoji: '🥩' },
+  { keywords: ['hähnchen', 'huhn', 'pute', 'geflügel', 'brust', 'hähnchenbrust', 'putenbrust'], category: 'meat', emoji: '🍗' },
+  { keywords: ['wurst', 'salami', 'schinken', 'wiener', 'aufschnitt', 'speck'], category: 'meat', emoji: '🥓' },
+  { keywords: ['fisch', 'lachs', 'thunfisch', 'stäbchen', 'garnelen'], category: 'meat', emoji: '🐟' },
+  { keywords: ['brot', 'toast', 'schwarzbrot', 'vollkornbrot'], category: 'bakery', emoji: '🍞' },
+  { keywords: ['brötchen', 'croissant', 'baguette', 'semmel'], category: 'bakery', emoji: '🥐' },
+  { keywords: ['kuchen', 'torte', 'gebäck', 'keks', 'kekse'], category: 'bakery', emoji: '🍰' },
+  { keywords: ['nudel', 'nudeln', 'pasta', 'spaghetti', 'penne', 'macaroni'], category: 'pantry', emoji: '🍝' },
+  { keywords: ['reis', 'basmati'], category: 'pantry', emoji: '🍚' },
+  { keywords: ['bohne', 'bohnen', 'kidneybohnen', 'linse', 'linsen', 'erbsen', 'kichererbsen'], category: 'pantry', emoji: '🫘' },
+  { keywords: ['gewürz', 'gewürze', 'mischung', 'salz', 'pfeffer', 'paprikapulver', 'curry'], category: 'pantry', emoji: '🧂' },
+  { keywords: ['mehl', 'zucker', 'hefe', 'backpulver'], category: 'pantry', emoji: '🌾' },
+  { keywords: ['öl', 'olivenöl', 'essig', 'sonnenblumenöl'], category: 'pantry', emoji: '🍾' },
+  { keywords: ['kaffee', 'espresso', 'cappuccino'], category: 'pantry', emoji: '☕' },
+  { keywords: ['tee', 'kamillentee', 'früchte'], category: 'pantry', emoji: '🍵' },
+  { keywords: ['müsli', 'haferflocken', 'cornflakes'], category: 'pantry', emoji: '🥣' },
+  { keywords: ['sauce', 'soße', 'ketchup', 'mayo', 'senf'], category: 'pantry', emoji: '🥫' },
+  { keywords: ['wasser', 'mineralwasser'], category: 'drinks', emoji: '💧' },
+  { keywords: ['saft', 'apfelsaft', 'orangensaft'], category: 'drinks', emoji: '🧃' },
+  { keywords: ['cola', 'fanta', 'sprite', 'limonade', 'limo', 'spezi'], category: 'drinks', emoji: '🥤' },
+  { keywords: ['bier', 'wein', 'sekt', 'alkohol'], category: 'drinks', emoji: '🍷' },
+  { keywords: ['papier', 'klopapier', 'toilettenpapier', 'küchenrolle', 'taschentücher'], category: 'household', emoji: '🧻' },
+  { keywords: ['seife', 'duschgel', 'shampoo', 'conditioner'], category: 'household', emoji: '🧼' },
+  { keywords: ['zahnpasta', 'zahnbürste'], category: 'household', emoji: '🪥' },
+  { keywords: ['waschmittel', 'spüli', 'reiniger', 'putzmittel'], category: 'household', emoji: '🫧' },
+  { keywords: ['müllbeutel', 'mülltüten', 'folie', 'backpapier'], category: 'household', emoji: '🗑️' },
+  { keywords: ['windel', 'windeln', 'feuchttücher'], category: 'household', emoji: '👶' }
+];
+
+export default function App() {
+  const [inputText, setInputText] = useState('');
+  // Laden der Liste aus dem LocalStorage beim Start
+  const [shoppingList, setShoppingList] = useState(() => {
+    const saved = localStorage.getItem('smart-shopping-list');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [isListening, setIsListening] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const recognitionRef = useRef(null);
+
+  // Speichern im LocalStorage bei jeder Änderung
+  useEffect(() => {
+    localStorage.setItem('smart-shopping-list', JSON.stringify(shoppingList));
+  }, [shoppingList]);
+
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'de-DE';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event) => {
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript + ' ';
+          }
+        }
+        if (finalTranscript) {
+          setInputText((prev) => (prev + ' ' + finalTranscript).trim());
+        }
+      };
+
+      recognition.onerror = () => setIsListening(false);
+      recognition.onend = () => setIsListening(false);
+      recognitionRef.current = recognition;
+    }
+  }, []);
+
+  const toggleListening = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+    } else {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.start();
+          setIsListening(true);
+        } catch (e) {
+          console.error("Mikrofon Fehler:", e);
+        }
+      } else {
+        showToast('Browser unterstützt keine Spracheingabe.');
+      }
+    }
+  };
+
+  const showToast = (message) => {
+    setToast(message);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const normalizeUnit = (u) => {
+    const unit = u.toLowerCase();
+    if (['g', 'gr', 'gramm'].includes(unit)) return 'g';
+    if (['kg', 'kilo', 'kilogramm'].includes(unit)) return 'kg';
+    if (['ml', 'milliliter'].includes(unit)) return 'ml';
+    if (['l', 'liter'].includes(unit)) return 'l';
+    if (['stk', 'stück', 'stueck'].includes(unit)) return 'Stk.';
+    if (['flaschen', 'flasche'].includes(unit)) return 'Fl.';
+    if (['packung', 'packungen', 'pkg', 'pack'].includes(unit)) return 'Pkg.';
+    if (['dose', 'dosen'].includes(unit)) return 'Dose';
+    return unit;
+  };
+
+  const getCategoryAndEmoji = (itemName) => {
+    const lowerName = itemName.toLowerCase();
+    const words = lowerName.split(/[\s-]+/); 
+
+    for (const dictItem of ITEM_DICTIONARY) {
+      for (const keyword of dictItem.keywords) {
+        if (words.includes(keyword) || (keyword.length >= 4 && lowerName.includes(keyword))) {
+          return { category: dictItem.category, emoji: dictItem.emoji, baseGroup: dictItem.keywords[0] };
+        }
+      }
+    }
+    return { category: 'other', emoji: null, baseGroup: lowerName }; 
+  };
+
+  const parseNumberWord = (text) => {
+    const map = { 'einhalb': 0.5, 'anderthalb': 1.5, 'ein': 1, 'eine': 1, 'zwei': 2, 'drei': 3, 'paar': 2 };
+    let newText = text.toLowerCase();
+    Object.keys(map).forEach(word => {
+      newText = newText.replace(new RegExp(`\\b${word}\\b`, 'g'), map[word]);
+    });
+    return newText;
+  };
+
+  const generateSmartList = () => {
+    if (!inputText.trim()) return;
+
+    let processedText = parseNumberWord(inputText);
+    const rawItems = processedText.split(/[,.\n]|\b(?:und|sowie|dazu|außerdem|dann noch)\b/i)
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+
+    const newParsedItems = [];
+    const unitPattern = "(g|gr|gramm|kg|kilo|kilogramm|ml|milliliter|l|liter|stück|stk|stueck|packung|packungen|pkg|pack|flaschen|flasche|dosen|dose|glas|gläser|bund)";
+    const regexWithUnit = new RegExp(`^(\\d+(?:[,.]\\d+)?)\\s*${unitPattern}\\b\\s+(.+)$`, 'i');
+    const regexWithoutUnit = /^(\d+(?:[,.]\\d+)?)\s+(.+)$/i;
+
+    rawItems.forEach(rawItem => {
+      let qty = 1, unit = '', name = rawItem;
+      const mU = rawItem.match(regexWithUnit);
+      const mNoU = rawItem.match(regexWithoutUnit);
+
+      if (mU) { qty = parseFloat(mU[1].replace(',', '.')); unit = normalizeUnit(mU[2]); name = mU[3].trim(); }
+      else if (mNoU) { qty = parseFloat(mNoU[1].replace(',', '.')); name = mNoU[2].trim(); }
+
+      name = name.charAt(0).toUpperCase() + name.slice(1);
+      const { category, emoji, baseGroup } = getCategoryAndEmoji(name);
+      newParsedItems.push({ id: Math.random().toString(36).substr(2, 9), qty, unit, name, checked: false, category, emoji, baseGroup });
+    });
+
+    setShoppingList(prev => [...prev, ...newParsedItems]);
+    setInputText(''); 
+    showToast('Hinzugefügt!');
+  };
+
+  const toggleItemCheck = (id) => {
+    setShoppingList(prev => prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item));
+  };
+
+  const clearList = () => setShoppingList([]);
+
+  const copyList = () => {
+    let text = '📝 Meine Liste:\n\n';
+    Object.keys(CATEGORIES).forEach(catId => {
+      const items = shoppingList.filter(i => i.category === catId);
+      if (items.length > 0) {
+        text += `${CATEGORIES[catId].emoji} ${CATEGORIES[catId].label}:\n`;
+        items.forEach(i => text += `${i.checked ? '✅' : '⬜'} ${i.emoji || ''} ${i.qty > 1 || i.unit ? i.qty + ' ' + i.unit : ''} ${i.name}\n`);
+        text += '\n';
+      }
+    });
+    navigator.clipboard.writeText(text).then(() => showToast('Kopiert!'));
+  };
+
+  const groupedList = Object.keys(CATEGORIES).map(catId => ({
+    ...CATEGORIES[catId],
+    items: shoppingList.filter(item => item.category === catId).sort((a, b) => a.name.localeCompare(b.name))
+  })).filter(cat => cat.items.length > 0);
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-800">
+      {toast && (
+        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg z-50 flex items-center gap-2 animate-bounce">
+          <CheckCircle2 size={18} /> {toast}
+        </div>
+      )}
+
+      <div className="max-w-2xl mx-auto space-y-6">
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center justify-center p-3 bg-indigo-100 rounded-2xl mb-2">
+            <ShoppingCart className="w-8 h-8 text-indigo-600" />
+          </div>
+          <h1 className="text-3xl font-bold text-slate-900">SmartList</h1>
+          <p className="text-slate-500 text-sm">Offline-Speicherung aktiv (100% kostenlos)</p>
+        </div>
+
+        <div className="bg-white p-4 rounded-3xl shadow-sm border border-slate-100">
+          <textarea
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            placeholder="z.B. 1500g Hähnchenbrust, Salat..."
+            className="w-full min-h-[100px] p-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-indigo-500 resize-none text-lg"
+          />
+          <div className="mt-4 flex flex-col sm:flex-row gap-3">
+            <button onClick={toggleListening} className={`flex-1 flex justify-center items-center gap-2 py-3 rounded-xl font-medium ${isListening ? 'bg-red-100 text-red-700 animate-pulse' : 'bg-slate-100 text-slate-700'}`}>
+              {isListening ? <MicOff size={20} /> : <Mic size={20} />} {isListening ? 'Stopp' : 'Diktieren'}
+            </button>
+            <button onClick={generateSmartList} disabled={!inputText.trim()} className="flex-[2] py-3 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 disabled:opacity-50">
+              Hinzufügen
+            </button>
+          </div>
+        </div>
+
+        {shoppingList.length > 0 && (
+          <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold">Deine Liste ({shoppingList.length})</h2>
+              <div className="flex gap-2">
+                <button onClick={copyList} className="p-2 text-slate-400 hover:text-indigo-600 transition-colors"><Copy size={20} /></button>
+                <button onClick={clearList} className="p-2 text-slate-400 hover:text-red-600 transition-colors"><Trash2 size={20} /></button>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              {groupedList.map(category => (
+                <div key={category.id} className="space-y-3">
+                  <h3 className={`text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full w-max ${category.color}`}>
+                    {category.emoji} {category.label}
+                  </h3>
+                  <div className="space-y-2">
+                    {category.items.map(item => (
+                      <div key={item.id} onClick={() => toggleItemCheck(item.id)} className={`flex items-center gap-3 p-3 rounded-2xl border transition-all ${item.checked ? 'bg-slate-50 opacity-50' : 'bg-white border-slate-100 shadow-sm'}`}>
+                        <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center ${item.checked ? 'bg-indigo-500 border-indigo-500' : 'border-slate-300'}`}>
+                          {item.checked && <Check size={12} className="text-white" />}
+                        </div>
+                        <span className="text-lg">{item.emoji}</span>
+                        <span className={`flex-1 font-medium ${item.checked ? 'line-through text-slate-400' : ''}`}>{item.name}</span>
+                        {(item.qty > 1 || item.unit) && (
+                          <span className="text-xs font-bold bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg">{item.qty} {item.unit}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
